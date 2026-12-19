@@ -1,0 +1,527 @@
+import csv
+import os
+from datetime import datetime
+from flask import Flask, render_template_string, request, redirect, url_for
+
+app = Flask(__name__)
+CSV_FILE = 'survey_responses.csv'
+
+HTML_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Survey Questionnaire - Aeronautical Meteorological Services</title>
+    <style>
+        body {
+            font-family: "Times New Roman", Times, serif;
+            background-color: #f4f4f9;
+            color: #111;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #fff;
+            max-width: 750px;
+            width: 100%;
+            padding: 40px 50px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 1px solid #ddd;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        header h1 {
+            font-size: 18px;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        header h2 {
+            font-size: 16px;
+            font-weight: normal;
+            margin: 5px 0 0 0;
+        }
+        .info-block {
+            margin-bottom: 15px;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+        .info-block strong {
+            display: block;
+            margin-bottom: 3px;
+        }
+        .rating-scale {
+            margin-bottom: 25px;
+            font-size: 15px;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 28px;
+            margin-bottom: 12px;
+        }
+        .question-group {
+            margin-bottom: 18px;
+            padding-left: 15px;
+            font-size: 15px;
+        }
+        .question-label {
+            margin-bottom: 8px;
+            display: block;
+        }
+        .checkbox-list label {
+            display: block;
+            margin-bottom: 6px;
+            cursor: pointer;
+        }
+        .inline-options label {
+            display: inline-block;
+            margin-right: 18px;
+            cursor: pointer;
+        }
+        input[type="text"] {
+            border: none;
+            border-bottom: 1px solid #333;
+            font-family: inherit;
+            font-size: 15px;
+            padding: 2px 5px;
+            width: 250px;
+            outline: none;
+        }
+        input[type="text"]:focus {
+            border-bottom: 2px solid #0056b3;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 15px;
+        }
+        th, td {
+            border: 1px solid #444;
+            padding: 8px 10px;
+        }
+        th {
+            background-color: #d9d9d9;
+            font-weight: bold;
+            text-align: center;
+        }
+        th.left-align {
+            text-align: left;
+        }
+        td.num-col {
+            text-align: center;
+            width: 40px;
+        }
+        td.radio-col {
+            text-align: center;
+            width: 35px;
+        }
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 6px;
+            padding: 8px;
+            font-family: inherit;
+            font-size: 15px;
+            border: 1px solid #999;
+            border-radius: 3px;
+            resize: vertical;
+        }
+        textarea:focus {
+            border-color: #0056b3;
+            outline: none;
+        }
+        .thank-you {
+            text-align: center;
+            font-weight: bold;
+            text-decoration: underline;
+            margin-top: 35px;
+            margin-bottom: 15px;
+            font-size: 15px;
+            letter-spacing: 0.5px;
+        }
+        .btn-submit {
+            display: block;
+            width: 100%;
+            background-color: #2c3e50;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 30px;
+        }
+        .btn-submit:hover {
+            background-color: #1a252f;
+        }
+        .btn-reset {
+            display: inline-block;
+            width: auto;
+            background-color: #7f8c8d;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+            text-decoration: none;
+            text-align: center;
+        }
+        .btn-reset:hover {
+            background-color: #636e72;
+        }
+        .alert {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border: 1px solid #c3e6cb;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <header>
+        <h1>CUSTOMER SURVEY QUESTIONNAIRE</h1>
+        <h2>Aeronautical Meteorological Services</h2>
+    </header>
+
+    <div class="info-block">
+        <strong>Purpose:</strong>
+        This survey aims to evaluate your satisfaction with the aeronautical meteorological services provided and identify areas for improvement in line with WMO, ICAO and ISO 9001:2015 quality standards
+    </div>
+
+    <div class="info-block">
+        <strong>Instructions:</strong>
+        Please tick (&#10003;) or select the most appropriate response.
+    </div>
+
+    <div class="rating-scale">
+        <strong>Rating scale:</strong><br>
+        1 = Very Dissatisfied | 2 = Dissatisfied | 3 = Neutral | 4 = Satisfied | 5 = Very Satisfied
+    </div>
+
+    <form method="POST" action="/">
+        <!-- SECTION A -->
+        <div class="section-title">Section A: Customer Profile</div>
+
+        <div class="question-group">
+            <span class="question-label">1. &nbsp; Type of Organization:</span>
+            <div class="checkbox-list" style="padding-left: 22px;">
+                <label><input type="radio" name="org_type" value="Airline Operator" required> Airline Operator</label>
+                <label><input type="radio" name="org_type" value="Pilot"> Pilot</label>
+                <label><input type="radio" name="org_type" value="Air Traffic Control"> Air Traffic Control</label>
+                <label><input type="radio" name="org_type" value="Ground Handling"> Ground Handling</label>
+                <label>
+                    <input type="radio" name="org_type" value="Other" id="other_radio"> Other (please specify): 
+                    <input type="text" name="org_other_text" onclick="document.getElementById('other_radio').checked = true;">
+                </label>
+            </div>
+        </div>
+
+        <div class="question-group">
+            <span class="question-label">2. &nbsp; Frequency of Use:</span>
+            <div class="inline-options" style="padding-left: 22px;">
+                <label><input type="radio" name="frequency" value="Daily" required> Daily</label>
+                <label><input type="radio" name="frequency" value="Weekly"> Weekly</label>
+                <label><input type="radio" name="frequency" value="Monthly"> Monthly</label>
+                <label><input type="radio" name="frequency" value="Occasionally"> Occasionally</label>
+            </div>
+        </div>
+
+        <div class="question-group">
+            <label for="location">3. &nbsp; Location/Airport: &nbsp;</label>
+            <input type="text" id="location" name="location" placeholder="e.g., HMNIA" required>
+        </div>
+
+        <!-- SECTIONS B TO F -->
+        {% set sections = [
+            ("Section B: Service Quality", [
+                (4, "q4", "Timeliness of meteorological information delivery"),
+                (5, "q5", "Accuracy of weather forecasts and reports"),
+                (6, "q6", "Clarity and ease of understanding of information"),
+                (7, "q7", "Availability of services when required"),
+                (8, "q8", "Reliability and consistency of services")
+            ]),
+            ("Section C: Communication & Support", [
+                (9, "q9", "Responsiveness of staff"),
+                (10, "q10", "Professionalism and competence"),
+                (11, "q11", "Effectiveness of communication channels"),
+                (12, "q12", "Accessibility of staff")
+            ]),
+            ("Section D: Products & Information", [
+                (13, "q13", "Quality of METAR, TAF, SIGMET reports"),
+                (14, "q14", "Usefulness for operational decision-making"),
+                (15, "q15", "Adequacy of hazardous weather warnings")
+            ]),
+            ("Section E: Systems & Technology", [
+                (16, "q16", "Reliability of dissemination systems"),
+                (17, "q17", "Ease of access (web/app/platforms)"),
+                (18, "q18", "Timeliness of updates")
+            ]),
+            ("Section F: Overall Satisfaction", [
+                (19, "q19", "Overall satisfaction"),
+                (20, "q20", "Meeting operational needs"),
+                (21, "q21", "Likelihood to continue use"),
+                (22, "q22", "Likelihood to recommend")
+            ])
+        ] %}
+
+        {% for section_title, questions in sections %}
+        <div class="section-title">{{ section_title }}</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th class="left-align">Question</th>
+                    <th>1</th>
+                    <th>2</th>
+                    <th>3</th>
+                    <th>4</th>
+                    <th>5</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for num, name, text in questions %}
+                <tr>
+                    <td class="num-col">{{ num }}</td>
+                    <td>{{ text }}</td>
+                    {% for score in range(1, 6) %}
+                    <td class="radio-col">
+                        <input type="radio" name="{{ name }}" value="{{ score }}" required>
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endfor %}
+
+        <!-- SECTION G: Open Feedback -->
+        <div class="section-title">Section G: Open Feedback</div>
+
+        <div class="question-group">
+            <label for="q23" class="question-label">23. &nbsp; What challenges or issues have you experienced?</label>
+            <div style="padding-left: 22px;">
+                <textarea id="q23" name="q23" rows="2"></textarea>
+            </div>
+        </div>
+
+        <div class="question-group">
+            <label for="q24" class="question-label">24. &nbsp; Suggestions for improvement:</label>
+            <div style="padding-left: 22px;">
+                <textarea id="q24" name="q24" rows="2"></textarea>
+            </div>
+        </div>
+
+        <div class="question-group">
+            <label for="q25" class="question-label">25. &nbsp; Additional comments:</label>
+            <div style="padding-left: 22px;">
+                <textarea id="q25" name="q25" rows="2"></textarea>
+            </div>
+        </div>
+
+        <!-- SECTION H: ISO 9001:2015 Focus -->
+        <div class="section-title">Section H: ISO 9001:2015 Focus</div>
+
+        <div class="question-group">
+            <span class="question-label">26. &nbsp; Are you aware of any service improvements in recent years?</span>
+            <div class="inline-options" style="padding-left: 22px;">
+                <label><input type="radio" name="q26" value="Yes" required> Yes</label>
+                <label><input type="radio" name="q26" value="No"> No</label>
+            </div>
+        </div>
+
+        <div class="question-group">
+            <span class="question-label">27. &nbsp; Do you feel your feedback is considered and acted upon?</span>
+            <div class="inline-options" style="padding-left: 22px;">
+                <label><input type="radio" name="q27" value="Yes" required> Yes</label>
+                <label><input type="radio" name="q27" value="No"> No</label>
+                <label><input type="radio" name="q27" value="Not Sure"> Not Sure</label>
+            </div>
+        </div>
+
+        <div class="question-group">
+            <span class="question-label">28. &nbsp; Rate our commitment to quality improvement:</span>
+            <div class="inline-options" style="padding-left: 22px;">
+                {% for score in range(1, 6) %}
+                <label><input type="radio" name="q28" value="{{ score }}" required> {{ score }}</label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <button type="submit" class="btn-submit">Submit Survey Response</button>
+        <button type="reset" class="btn-reset">Clear Form</button>
+    </form>
+</div>
+
+</body>
+</html>
+"""
+
+THANK_YOU_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thank You - Customer Survey</title>
+    <style>
+        body {
+            font-family: "Times New Roman", Times, serif;
+            background-color: #f4f4f9;
+            color: #111;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: #fff;
+            max-width: 600px;
+            width: 100%;
+            padding: 40px 50px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+        header {
+            margin-bottom: 30px;
+        }
+        header h1 {
+            font-size: 24px;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #155724;
+        }
+        header h2 {
+            font-size: 16px;
+            font-weight: normal;
+            margin: 8px 0 0 0;
+            color: #555;
+        }
+        .message {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        .btn {
+            display: inline-block;
+            background-color: #2c3e50;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+            padding: 12px 28px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            margin-right: 10px;
+        }
+        .btn:hover {
+            background-color: #1a252f;
+        }
+        .btn-outline {
+            background-color: transparent;
+            color: #2c3e50;
+            border: 2px solid #2c3e50;
+        }
+        .btn-outline:hover {
+            background-color: #f4f4f9;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Thank You!</h1>
+        <h2>Your survey response has been saved successfully.</h2>
+    </header>
+
+    <div class="message">
+        We appreciate your feedback on the aeronautical meteorological services.
+        Your responses have been recorded and will be used to improve service quality
+        in line with WMO, ICAO and ISO 9001:2015 standards.
+    </div>
+
+    <a href="/" class="btn">Submit Another Response</a>
+    <a href="/" class="btn btn-outline">Return to Survey</a>
+</div>
+
+</body>
+</html>
+"""
+
+def save_to_csv(data):
+    file_exists = os.path.isfile(CSV_FILE)
+    fieldnames = [
+        'Timestamp', 'Organization_Type', 'Frequency_of_Use', 'Location_Airport',
+        'Q4', 'Q5', 'Q6', 'Q7', 'Q8',
+        'Q9', 'Q10', 'Q11', 'Q12',
+        'Q13', 'Q14', 'Q15',
+        'Q16', 'Q17', 'Q18',
+        'Q19', 'Q20', 'Q21', 'Q22',
+        'Q23_Challenges', 'Q24_Suggestions', 'Q25_Additional_Comments',
+        'Q26_Aware_of_Improvements', 'Q27_Feedback_Acted_Upon', 'Q28_Quality_Commitment'
+    ]
+    with open(CSV_FILE, mode='a', newline='', encoding='utf-8') as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        if not file_exists:
+            writer.writeheader()
+        writer.writerow(data)
+
+@app.route('/', methods=['GET', 'POST'])
+def survey():
+    if request.method == 'POST':
+        org_type = request.form.get('org_type')
+        if org_type == 'Other':
+            other_detail = request.form.get('org_other_text', '').strip()
+            org_type = f"Other: {other_detail}" if other_detail else "Other"
+
+        entry = {
+            'Timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'Organization_Type': org_type,
+            'Frequency_of_Use': request.form.get('frequency'),
+            'Location_Airport': request.form.get('location').strip(),
+        }
+        for i in range(4, 23):
+            entry[f'Q{i}'] = request.form.get(f'q{i}')
+        entry['Q23_Challenges'] = request.form.get('q23', '').strip()
+        entry['Q24_Suggestions'] = request.form.get('q24', '').strip()
+        entry['Q25_Additional_Comments'] = request.form.get('q25', '').strip()
+        entry['Q26_Aware_of_Improvements'] = request.form.get('q26')
+        entry['Q27_Feedback_Acted_Upon'] = request.form.get('q27')
+        entry['Q28_Quality_Commitment'] = request.form.get('q28')
+        save_to_csv(entry)
+        return redirect(url_for('thank_you'))
+
+    return render_template_string(HTML_TEMPLATE)
+
+
+@app.route('/thank-you')
+def thank_you():
+    return render_template_string(THANK_YOU_TEMPLATE)
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
