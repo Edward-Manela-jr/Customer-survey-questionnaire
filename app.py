@@ -6,6 +6,14 @@ from flask import Flask, render_template_string, request, redirect, url_for
 app = Flask(__name__)
 CSV_FILE = 'survey_responses.csv'
 
+# Supabase config (optional; falls back to CSV if not set)
+SUPABASE_URL = os.environ.get('SUPABASE_URL')
+SUPABASE_KEY = os.environ.get('SUPABASE_KEY')
+supabase = None
+if SUPABASE_URL and SUPABASE_KEY:
+    from supabase import create_client
+    supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
 HTML_TEMPLATE = """
 <!DOCTYPE html>
 <html lang="en">
@@ -472,23 +480,33 @@ THANK_YOU_TEMPLATE = """
 </html>
 """
 
+FIELDNAMES = [
+    'Timestamp', 'Organization_Type', 'Frequency_of_Use', 'Location_Airport',
+    'Q4', 'Q5', 'Q6', 'Q7', 'Q8',
+    'Q9', 'Q10', 'Q11', 'Q12',
+    'Q13', 'Q14', 'Q15',
+    'Q16', 'Q17', 'Q18',
+    'Q19', 'Q20', 'Q21', 'Q22',
+    'Q23_Challenges', 'Q24_Suggestions', 'Q25_Additional_Comments',
+    'Q26_Aware_of_Improvements', 'Q27_Feedback_Acted_Upon', 'Q28_Quality_Commitment'
+]
+
 def save_to_csv(data):
     file_exists = os.path.isfile(CSV_FILE)
-    fieldnames = [
-        'Timestamp', 'Organization_Type', 'Frequency_of_Use', 'Location_Airport',
-        'Q4', 'Q5', 'Q6', 'Q7', 'Q8',
-        'Q9', 'Q10', 'Q11', 'Q12',
-        'Q13', 'Q14', 'Q15',
-        'Q16', 'Q17', 'Q18',
-        'Q19', 'Q20', 'Q21', 'Q22',
-        'Q23_Challenges', 'Q24_Suggestions', 'Q25_Additional_Comments',
-        'Q26_Aware_of_Improvements', 'Q27_Feedback_Acted_Upon', 'Q28_Quality_Commitment'
-    ]
     with open(CSV_FILE, mode='a', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
         if not file_exists:
             writer.writeheader()
         writer.writerow(data)
+
+def save_response(data):
+    if supabase:
+        try:
+            supabase.table('survey_responses').insert(data).execute()
+            return
+        except Exception as e:
+            print(f"Supabase insert failed: {e}")
+    save_to_csv(data)
 
 @app.route('/', methods=['GET', 'POST'])
 def survey():
@@ -512,7 +530,7 @@ def survey():
         entry['Q26_Aware_of_Improvements'] = request.form.get('q26')
         entry['Q27_Feedback_Acted_Upon'] = request.form.get('q27')
         entry['Q28_Quality_Commitment'] = request.form.get('q28')
-        save_to_csv(entry)
+        save_response(entry)
         return redirect(url_for('thank_you'))
 
     return render_template_string(HTML_TEMPLATE)
