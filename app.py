@@ -481,14 +481,14 @@ THANK_YOU_TEMPLATE = """
 """
 
 FIELDNAMES = [
-    'Timestamp', 'Organization_Type', 'Frequency_of_Use', 'Location_Airport',
-    'Q4', 'Q5', 'Q6', 'Q7', 'Q8',
-    'Q9', 'Q10', 'Q11', 'Q12',
-    'Q13', 'Q14', 'Q15',
-    'Q16', 'Q17', 'Q18',
-    'Q19', 'Q20', 'Q21', 'Q22',
-    'Q23_Challenges', 'Q24_Suggestions', 'Q25_Additional_Comments',
-    'Q26_Aware_of_Improvements', 'Q27_Feedback_Acted_Upon', 'Q28_Quality_Commitment'
+    'timestamp', 'organization_type', 'frequency_of_use', 'location_airport',
+    'q4', 'q5', 'q6', 'q7', 'q8',
+    'q9', 'q10', 'q11', 'q12',
+    'q13', 'q14', 'q15',
+    'q16', 'q17', 'q18',
+    'q19', 'q20', 'q21', 'q22',
+    'q23_challenges', 'q24_suggestions', 'q25_additional_comments',
+    'q26_aware_of_improvements', 'q27_feedback_acted_upon', 'q28_quality_commitment'
 ]
 
 def save_to_csv(data):
@@ -517,19 +517,19 @@ def survey():
             org_type = f"Other: {other_detail}" if other_detail else "Other"
 
         entry = {
-            'Timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-            'Organization_Type': org_type,
-            'Frequency_of_Use': request.form.get('frequency'),
-            'Location_Airport': request.form.get('location').strip(),
+            'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'organization_type': org_type,
+            'frequency_of_use': request.form.get('frequency'),
+            'location_airport': request.form.get('location').strip(),
         }
         for i in range(4, 23):
-            entry[f'Q{i}'] = request.form.get(f'q{i}')
-        entry['Q23_Challenges'] = request.form.get('q23', '').strip()
-        entry['Q24_Suggestions'] = request.form.get('q24', '').strip()
-        entry['Q25_Additional_Comments'] = request.form.get('q25', '').strip()
-        entry['Q26_Aware_of_Improvements'] = request.form.get('q26')
-        entry['Q27_Feedback_Acted_Upon'] = request.form.get('q27')
-        entry['Q28_Quality_Commitment'] = request.form.get('q28')
+            entry[f'q{i}'] = request.form.get(f'q{i}')
+        entry['q23_challenges'] = request.form.get('q23', '').strip()
+        entry['q24_suggestions'] = request.form.get('q24', '').strip()
+        entry['q25_additional_comments'] = request.form.get('q25', '').strip()
+        entry['q26_aware_of_improvements'] = request.form.get('q26')
+        entry['q27_feedback_acted_upon'] = request.form.get('q27')
+        entry['q28_quality_commitment'] = request.form.get('q28')
         save_response(entry)
         return redirect(url_for('thank_you'))
 
