@@ -480,6 +480,162 @@ THANK_YOU_TEMPLATE = """
 </html>
 """
 
+RECORDS_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survey Responses - Aeronautical Meteorological Services</title>
+    <style>
+        body {
+            font-family: "Times New Roman", Times, serif;
+            background-color: #f4f4f9;
+            color: #111;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #fff;
+            max-width: 1200px;
+            width: 100%;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 1px solid #ddd;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        header h1 {
+            font-size: 18px;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        header h2 {
+            font-size: 16px;
+            font-weight: normal;
+            margin: 5px 0 0 0;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            display: inline-block;
+            background-color: #2c3e50;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn:hover {
+            background-color: #1a252f;
+        }
+        .btn-outline {
+            background-color: transparent;
+            color: #2c3e50;
+            border: 2px solid #2c3e50;
+        }
+        .btn-outline:hover {
+            background-color: #f4f4f9;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #444;
+            padding: 6px 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #d9d9d9;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .count {
+            margin-bottom: 10px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Survey Responses</h1>
+        <h2>Aeronautical Meteorological Services</h2>
+    </header>
+
+    <div class="count"><strong>Total responses:</strong> {{ count }}</div>
+
+    <div class="actions">
+        <a href="/" class="btn">New Survey</a>
+        <a href="/" class="btn btn-outline">Return to Survey</a>
+    </div>
+
+    {% if records %}
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Timestamp</th>
+                <th>Organization Type</th>
+                <th>Frequency</th>
+                <th>Location</th>
+                <th>Q4-Q8</th>
+                <th>Q9-Q12</th>
+                <th>Q13-Q15</th>
+                <th>Q16-Q18</th>
+                <th>Q19-Q22</th>
+                <th>Q26-Q28</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in records %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ r.get('timestamp','') }}</td>
+                <td>{{ r.get('organization_type','') }}</td>
+                <td>{{ r.get('frequency_of_use','') }}</td>
+                <td>{{ r.get('location_airport','') }}</td>
+                <td>{{ r.get('q4','') }} / {{ r.get('q5','') }} / {{ r.get('q6','') }} / {{ r.get('q7','') }} / {{ r.get('q8','') }}</td>
+                <td>{{ r.get('q9','') }} / {{ r.get('q10','') }} / {{ r.get('q11','') }} / {{ r.get('q12','') }}</td>
+                <td>{{ r.get('q13','') }} / {{ r.get('q14','') }} / {{ r.get('q15','') }}</td>
+                <td>{{ r.get('q16','') }} / {{ r.get('q17','') }} / {{ r.get('q18','') }}</td>
+                <td>{{ r.get('q19','') }} / {{ r.get('q20','') }} / {{ r.get('q21','') }} / {{ r.get('q22','') }}</td>
+                <td>{{ r.get('q26_aware_of_improvements','') }} / {{ r.get('q27_feedback_acted_upon','') }} / {{ r.get('q28_quality_commitment','') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">No survey responses found.</div>
+    {% endif %}
+</div>
+
+</body>
+</html>
+"""
+
 FIELDNAMES = [
     'timestamp', 'organization_type', 'frequency_of_use', 'location_airport',
     'q4', 'q5', 'q6', 'q7', 'q8',
@@ -507,6 +663,15 @@ def save_response(data):
         except Exception as e:
             print(f"Supabase insert failed: {e}")
     save_to_csv(data)
+
+def get_responses():
+    if supabase:
+        try:
+            result = supabase.table('survey_responses').select('*').order('id', desc=True).execute()
+            return result.data or []
+        except Exception as e:
+            print(f"Supabase fetch failed: {e}")
+    return []
 
 @app.route('/', methods=['GET', 'POST'])
 def survey():
@@ -539,6 +704,12 @@ def survey():
 @app.route('/thank-you')
 def thank_you():
     return render_template_string(THANK_YOU_TEMPLATE)
+
+
+@app.route('/records')
+def records():
+    rows = get_responses()
+    return render_template_string(RECORDS_TEMPLATE, records=rows, count=len(rows))
 
 
 if __name__ == '__main__':
