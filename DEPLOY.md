@@ -67,8 +67,19 @@ GRANT SELECT, INSERT ON public.survey_responses TO service_role;
 6. Add env vars `SUPABASE_URL` and `SUPABASE_KEY` in the **Environment** tab.
 7. Deploy — public URL: `https://customer-survey-questionnaire.onrender.com`
 
-## Viewing submitted data
-Supabase dashboard → **Table Editor** → `survey_responses`.
+## Viewing submitted data & statistics
+
+- Supabase dashboard → **Table Editor** → `survey_responses` (raw data).
+- App page: `https://customer-survey-questionnaire.onrender.com/records` — shows all records in a table plus statistics charts:
+  - Responses by Organization Type (bar)
+  - Responses by Frequency of Use (bar)
+  - Top 10 Locations by Response Count (bar)
+  - Average Rating per Question Q4–Q22 (bar)
+  - Q26: Aware of Service Improvements? (doughnut)
+  - Q27: Is Feedback Acted Upon? (doughnut)
+  - Q28: Quality Commitment Rating (bar)
+
+Charts are rendered with Chart.js and computed from Supabase data on each page load.
 
 ## Local development
 Run `python app.py`. Without `SUPABASE_URL`/`SUPABASE_KEY`, it falls back to writing `survey_responses.csv` locally.

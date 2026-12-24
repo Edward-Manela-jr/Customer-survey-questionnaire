@@ -487,6 +487,7 @@ RECORDS_TEMPLATE = """
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Survey Responses - Aeronautical Meteorological Services</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {
             font-family: "Times New Roman", Times, serif;
@@ -499,7 +500,7 @@ RECORDS_TEMPLATE = """
         }
         .container {
             background: #fff;
-            max-width: 1200px;
+            max-width: 1400px;
             width: 100%;
             padding: 20px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
@@ -524,6 +525,7 @@ RECORDS_TEMPLATE = """
             display: flex;
             gap: 10px;
             margin-bottom: 20px;
+            flex-wrap: wrap;
         }
         .btn {
             display: inline-block;
@@ -551,11 +553,12 @@ RECORDS_TEMPLATE = """
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 13px;
+            font-size: 12px;
+            margin-bottom: 30px;
         }
         th, td {
             border: 1px solid #444;
-            padding: 6px 8px;
+            padding: 5px 7px;
             text-align: left;
         }
         th {
@@ -574,6 +577,33 @@ RECORDS_TEMPLATE = """
             margin-bottom: 10px;
             font-family: Arial, sans-serif;
             font-size: 14px;
+        }
+        .stats-section {
+            margin-top: 40px;
+        }
+        .stats-section h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            border-bottom: 2px solid #2c3e50;
+            padding-bottom: 5px;
+        }
+        .chart-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .chart-col {
+            flex: 1;
+            min-width: 300px;
+            background: #fff;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+        canvas {
+            max-height: 300px;
         }
     </style>
 </head>
@@ -630,10 +660,117 @@ RECORDS_TEMPLATE = """
     {% else %}
     <div class="empty">No survey responses found.</div>
     {% endif %}
-</div>
+
+    {% if stats %}
+    <div class="stats-section">
+        <h3>Statistics &amp; Charts</h3>
+
+        <div class="chart-row">
+            <div class="chart-col">
+                <canvas id="orgChart"></canvas>
+            </div>
+            <div class="chart-col">
+                <canvas id="freqChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-row">
+            <div class="chart-col">
+                <canvas id="locationChart"></canvas>
+            </div>
+            <div class="chart-col">
+                <canvas id="avgRatingChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-row">
+            <div class="chart-col">
+                <canvas id="q26Chart"></canvas>
+            </div>
+            <div class="chart-col">
+                <canvas id="q27Chart"></canvas>
+            </div>
+            <div class="chart-col">
+                <canvas id="q28Chart"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
 </body>
 </html>
+<script>
+const orgLabels = {{ stats.org_types.keys() | list | tojson }};
+const orgData = {{ stats.org_types.values() | list | tojson }};
+const freqLabels = {{ stats.frequencies.keys() | list | tojson }};
+const freqData = {{ stats.frequencies.values() | list | tojson }};
+const locLabels = {{ stats.locations.keys() | list | tojson }};
+const locData = {{ stats.locations.values() | list | tojson }};
+
+const qLabels = [];
+const qData = [];
+for (let i = 4; i <= 22; i++) {
+    const key = i.toString();
+    const ratings = stats.ratings[key];
+    let total = 0, sum = 0;
+    for (let s = 1; s <= 5; s++) {
+        const v = ratings[String(s)] || 0;
+        total += v;
+        sum += s * v;
+    }
+    qLabels.push('Q' + i);
+    qData.push(total > 0 ? (sum / total).toFixed(2) : 0);
+}
+
+const q26Labels = {{ stats.q26.keys() | list | tojson }};
+const q26Data = {{ stats.q26.values() | list | tojson }};
+const q27Labels = {{ stats.q27.keys() | list | tojson }};
+const q27Data = {{ stats.q27.values() | list | tojson }};
+const q28Labels = {{ stats.q28.keys() | list | tojson }};
+const q28Data = {{ stats.q28.values() | list | tojson }};
+
+new Chart(document.getElementById('orgChart'), {
+    type: 'bar',
+    data: { labels: orgLabels, datasets: [{ label: 'Responses', data: orgData, backgroundColor: '#2c3e50' }] },
+    options: { responsive: true, plugins: { title: { display: true, text: 'Responses by Organization Type' } } }
+});
+
+new Chart(document.getElementById('freqChart'), {
+    type: 'bar',
+    data: { labels: freqLabels, datasets: [{ label: 'Responses', data: freqData, backgroundColor: '#34495e' }] },
+    options: { responsive: true, plugins: { title: { display: true, text: 'Responses by Frequency of Use' } } }
+});
+
+new Chart(document.getElementById('locationChart'), {
+    type: 'bar',
+    data: { labels: locLabels, datasets: [{ label: 'Responses', data: locData, backgroundColor: '#4a6fa5' }] },
+    options: { responsive: true, plugins: { title: { display: true, text: 'Top 10 Locations by Response Count' } } }
+});
+
+new Chart(document.getElementById('avgRatingChart'), {
+    type: 'bar',
+    data: { labels: qLabels, datasets: [{ label: 'Avg Rating', data: qData, backgroundColor: '#7f8c8d' }] },
+    options: { responsive: true, plugins: { title: { display: true, text: 'Average Rating per Question (Q4-Q22)' } }, scales: { y: { beginAtZero: true, max: 5 } } }
+});
+
+new Chart(document.getElementById('q26Chart'), {
+    type: 'doughnut',
+    data: { labels: q26Labels, datasets: [{ label: 'Q26', data: q26Data, backgroundColor: ['#2c3e50', '#34495e', '#95a5a6'] }] },
+    options: { responsive: true, plugins: { title: { display: true, text: 'Q26: Aware of Service Improvements?' } } }
+});
+
+new Chart(document.getElementById('q27Chart'), {
+    type: 'doughnut',
+    data: { labels: q27Labels, datasets: [{ label: 'Q27', data: q27Data, backgroundColor: ['#27ae60', '#f39c12', '#e74c3c', '#95a5a6'] }] },
+    options: { responsive: true, plugins: { title: { display: true, text: 'Q27: Is Feedback Acted Upon?' } } }
+});
+
+new Chart(document.getElementById('q28Chart'), {
+    type: 'bar',
+    data: { labels: q28Labels, datasets: [{ label: 'Q28', data: q28Data, backgroundColor: '#2c3e50' }] },
+    options: { responsive: true, plugins: { title: { display: true, text: 'Q28: Quality Commitment Rating' } }, scales: { y: { beginAtZero: true } } }
+});
+</script>
 """
 
 FIELDNAMES = [
@@ -709,7 +846,47 @@ def thank_you():
 @app.route('/records')
 def records():
     rows = get_responses()
-    return render_template_string(RECORDS_TEMPLATE, records=rows, count=len(rows))
+    stats = compute_stats(rows)
+    return render_template_string(RECORDS_TEMPLATE, records=rows, count=len(rows), stats=stats)
+
+
+def compute_stats(rows):
+    stats = {
+        'org_types': {},
+        'frequencies': {},
+        'locations': {},
+        'ratings': {str(i): {str(s): 0 for s in range(1, 6)} for i in range(4, 23)},
+        'q26': {},
+        'q27': {},
+        'q28': {},
+    }
+    for r in rows or []:
+        ot = r.get('organization_type') or 'Not specified'
+        stats['org_types'][ot] = stats['org_types'].get(ot, 0) + 1
+
+        freq = r.get('frequency_of_use') or 'Not specified'
+        stats['frequencies'][freq] = stats['frequencies'].get(freq, 0) + 1
+
+        loc = r.get('location_airport') or 'Not specified'
+        stats['locations'][loc] = stats['locations'].get(loc, 0) + 1
+
+        for i in range(4, 23):
+            val = r.get(f'q{i}')
+            if val in ('1', '2', '3', '4', '5', 1, 2, 3, 4, 5):
+                stats['ratings'][str(i)][str(val)] = stats['ratings'][str(i)].get(str(val), 0) + 1
+
+        q26 = r.get('q26_aware_of_improvements') or 'Not specified'
+        stats['q26'][q26] = stats['q26'].get(q26, 0) + 1
+
+        q27 = r.get('q27_feedback_acted_upon') or 'Not specified'
+        stats['q27'][q27] = stats['q27'].get(q27, 0) + 1
+
+        q28 = r.get('q28_quality_commitment') or 'Not specified'
+        stats['q28'][str(q28)] = stats['q28'].get(str(q28), 0) + 1
+
+    # Top 10 locations
+    stats['locations'] = dict(sorted(stats['locations'].items(), key=lambda x: x[1], reverse=True)[:10])
+    return stats
 
 
 if __name__ == '__main__':
