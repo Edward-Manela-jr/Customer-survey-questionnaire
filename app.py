@@ -232,7 +232,7 @@ HTML_TEMPLATE = """
         <div class="question-group">
             <span class="question-label">1. &nbsp; Type of Organization:</span>
             <div class="checkbox-list" style="padding-left: 22px;">
-                <label><input type="radio" name="org_type" value="Airline Operator" required> Airline Operator</label>
+                <label><input type="radio" name="org_type" value="Airline Operator"> Airline Operator</label>
                 <label><input type="radio" name="org_type" value="Pilot"> Pilot</label>
                 <label><input type="radio" name="org_type" value="Air Traffic Control"> Air Traffic Control</label>
                 <label><input type="radio" name="org_type" value="Ground Handling"> Ground Handling</label>
@@ -246,7 +246,7 @@ HTML_TEMPLATE = """
         <div class="question-group">
             <span class="question-label">2. &nbsp; Frequency of Use:</span>
             <div class="inline-options" style="padding-left: 22px;">
-                <label><input type="radio" name="frequency" value="Daily" required> Daily</label>
+                <label><input type="radio" name="frequency" value="Daily"> Daily</label>
                 <label><input type="radio" name="frequency" value="Weekly"> Weekly</label>
                 <label><input type="radio" name="frequency" value="Monthly"> Monthly</label>
                 <label><input type="radio" name="frequency" value="Occasionally"> Occasionally</label>
@@ -255,7 +255,7 @@ HTML_TEMPLATE = """
 
         <div class="question-group">
             <label for="location">3. &nbsp; Location/Airport: &nbsp;</label>
-            <input type="text" id="location" name="location" placeholder="e.g., HMNIA" required>
+            <input type="text" id="location" name="location" placeholder="e.g., HMNIA">
         </div>
 
         <!-- SECTIONS B TO F -->
@@ -312,7 +312,7 @@ HTML_TEMPLATE = """
                     <td>{{ text }}</td>
                     {% for score in range(1, 6) %}
                     <td class="radio-col">
-                        <input type="radio" name="{{ name }}" value="{{ score }}" required>
+                        <input type="radio" name="{{ name }}" value="{{ score }}">
                     </td>
                     {% endfor %}
                 </tr>
@@ -351,7 +351,7 @@ HTML_TEMPLATE = """
         <div class="question-group">
             <span class="question-label">26. &nbsp; Are you aware of any service improvements in recent years?</span>
             <div class="inline-options" style="padding-left: 22px;">
-                <label><input type="radio" name="q26" value="Yes" required> Yes</label>
+                <label><input type="radio" name="q26" value="Yes"> Yes</label>
                 <label><input type="radio" name="q26" value="No"> No</label>
             </div>
         </div>
@@ -359,7 +359,7 @@ HTML_TEMPLATE = """
         <div class="question-group">
             <span class="question-label">27. &nbsp; Do you feel your feedback is considered and acted upon?</span>
             <div class="inline-options" style="padding-left: 22px;">
-                <label><input type="radio" name="q27" value="Yes" required> Yes</label>
+                <label><input type="radio" name="q27" value="Yes"> Yes</label>
                 <label><input type="radio" name="q27" value="No"> No</label>
                 <label><input type="radio" name="q27" value="Not Sure"> Not Sure</label>
             </div>
@@ -369,7 +369,7 @@ HTML_TEMPLATE = """
             <span class="question-label">28. &nbsp; Rate our commitment to quality improvement:</span>
             <div class="inline-options" style="padding-left: 22px;">
                 {% for score in range(1, 6) %}
-                <label><input type="radio" name="q28" value="{{ score }}" required> {{ score }}</label>
+                <label><input type="radio" name="q28" value="{{ score }}"> {{ score }}</label>
                 {% endfor %}
             </div>
         </div>
