@@ -1,4 +1,5 @@
 import csv
+import json
 import os
 from datetime import datetime
 from flask import Flask, render_template_string, request, redirect, url_for
@@ -695,7 +696,7 @@ RECORDS_TEMPLATE = """
     <div class="empty">No survey responses found.</div>
     {% endif %}
 
-    {% if stats %}
+    {% if has_data %}
     <div class="stats-section">
         <h3>Statistics &amp; Charts</h3>
 
@@ -729,81 +730,101 @@ RECORDS_TEMPLATE = """
             </div>
         </div>
     </div>
+    {% elif records %}
+    <div class="empty">No statistical data available yet. Submit some responses first.</div>
     {% endif %}
 
 </body>
 </html>
 <script>
-const orgLabels = {{ stats.org_types.keys() | list | tojson }};
-const orgData = {{ stats.org_types.values() | list | tojson }};
-const freqLabels = {{ stats.frequencies.keys() | list | tojson }};
-const freqData = {{ stats.frequencies.values() | list | tojson }};
-const locLabels = {{ stats.locations.keys() | list | tojson }};
-const locData = {{ stats.locations.values() | list | tojson }};
+try {
+    const stats = JSON.parse('{{ stats_json | tojson }}');
+    const s = stats || {};
 
-const qLabels = [];
-const qData = [];
-for (let i = 4; i <= 22; i++) {
-    const key = i.toString();
-    const ratings = stats.ratings[key];
-    let total = 0, sum = 0;
-    for (let s = 1; s <= 5; s++) {
-        const v = ratings[String(s)] || 0;
-        total += v;
-        sum += s * v;
+    function safeKeys(obj) { return Object.keys(obj || {}); }
+    function safeValues(obj) { return Object.values(obj || {}); }
+
+    const orgLabels = safeKeys(s.org_types);
+    const orgData = safeValues(s.org_types);
+    const freqLabels = safeKeys(s.frequencies);
+    const freqData = safeValues(s.frequencies);
+    const locLabels = safeKeys(s.locations);
+    const locData = safeValues(s.locations);
+
+    const qLabels = [];
+    const qData = [];
+    for (let i = 4; i <= 22; i++) {
+        const key = i.toString();
+        const ratings = (s.ratings && s.ratings[key]) || {};
+        let total = 0, sum = 0;
+        for (let s2 = 1; s2 <= 5; s2++) {
+            const v = ratings[String(s2)] || 0;
+            total += v;
+            sum += s2 * v;
+        }
+        qLabels.push('Q' + i);
+        qData.push(total > 0 ? (sum / total).toFixed(2) : 0);
     }
-    qLabels.push('Q' + i);
-    qData.push(total > 0 ? (sum / total).toFixed(2) : 0);
+
+    const q26Labels = safeKeys(s.q26);
+    const q26Data = safeValues(s.q26);
+    const q27Labels = safeKeys(s.q27);
+    const q27Data = safeValues(s.q27);
+    const q28Labels = safeKeys(s.q28);
+    const q28Data = safeValues(s.q28);
+
+    if (orgLabels.length > 0) {
+        new Chart(document.getElementById('orgChart'), {
+            type: 'bar',
+            data: { labels: orgLabels, datasets: [{ label: 'Responses', data: orgData, backgroundColor: '#2c3e50' }] },
+            options: { responsive: true, plugins: { title: { display: true, text: 'Responses by Organization Type' } } }
+        });
+    }
+    if (freqLabels.length > 0) {
+        new Chart(document.getElementById('freqChart'), {
+            type: 'bar',
+            data: { labels: freqLabels, datasets: [{ label: 'Responses', data: freqData, backgroundColor: '#34495e' }] },
+            options: { responsive: true, plugins: { title: { display: true, text: 'Responses by Frequency of Use' } } }
+        });
+    }
+    if (locLabels.length > 0) {
+        new Chart(document.getElementById('locationChart'), {
+            type: 'bar',
+            data: { labels: locLabels, datasets: [{ label: 'Responses', data: locData, backgroundColor: '#4a6fa5' }] },
+            options: { responsive: true, plugins: { title: { display: true, text: 'Top 10 Locations by Response Count' } } }
+        });
+    }
+    if (qLabels.length > 0) {
+        new Chart(document.getElementById('avgRatingChart'), {
+            type: 'bar',
+            data: { labels: qLabels, datasets: [{ label: 'Avg Rating', data: qData, backgroundColor: '#7f8c8d' }] },
+            options: { responsive: true, plugins: { title: { display: true, text: 'Average Rating per Question (Q4-Q22)' } }, scales: { y: { beginAtZero: true, max: 5 } } }
+        });
+    }
+    if (q26Labels.length > 0) {
+        new Chart(document.getElementById('q26Chart'), {
+            type: 'doughnut',
+            data: { labels: q26Labels, datasets: [{ label: 'Q26', data: q26Data, backgroundColor: ['#2c3e50', '#34495e', '#95a5a6'] }] },
+            options: { responsive: true, plugins: { title: { display: true, text: 'Q26: Aware of Service Improvements?' } } }
+        });
+    }
+    if (q27Labels.length > 0) {
+        new Chart(document.getElementById('q27Chart'), {
+            type: 'doughnut',
+            data: { labels: q27Labels, datasets: [{ label: 'Q27', data: q27Data, backgroundColor: ['#27ae60', '#f39c12', '#e74c3c', '#95a5a6'] }] },
+            options: { responsive: true, plugins: { title: { display: true, text: 'Q27: Is Feedback Acted Upon?' } } }
+        });
+    }
+    if (q28Labels.length > 0) {
+        new Chart(document.getElementById('q28Chart'), {
+            type: 'bar',
+            data: { labels: q28Labels, datasets: [{ label: 'Q28', data: q28Data, backgroundColor: '#2c3e50' }] },
+            options: { responsive: true, plugins: { title: { display: true, text: 'Q28: Quality Commitment Rating' } }, scales: { y: { beginAtZero: true } } }
+        });
+    }
+} catch (e) {
+    console.error('Chart error:', e);
 }
-
-const q26Labels = {{ stats.q26.keys() | list | tojson }};
-const q26Data = {{ stats.q26.values() | list | tojson }};
-const q27Labels = {{ stats.q27.keys() | list | tojson }};
-const q27Data = {{ stats.q27.values() | list | tojson }};
-const q28Labels = {{ stats.q28.keys() | list | tojson }};
-const q28Data = {{ stats.q28.values() | list | tojson }};
-
-new Chart(document.getElementById('orgChart'), {
-    type: 'bar',
-    data: { labels: orgLabels, datasets: [{ label: 'Responses', data: orgData, backgroundColor: '#2c3e50' }] },
-    options: { responsive: true, plugins: { title: { display: true, text: 'Responses by Organization Type' } } }
-});
-
-new Chart(document.getElementById('freqChart'), {
-    type: 'bar',
-    data: { labels: freqLabels, datasets: [{ label: 'Responses', data: freqData, backgroundColor: '#34495e' }] },
-    options: { responsive: true, plugins: { title: { display: true, text: 'Responses by Frequency of Use' } } }
-});
-
-new Chart(document.getElementById('locationChart'), {
-    type: 'bar',
-    data: { labels: locLabels, datasets: [{ label: 'Responses', data: locData, backgroundColor: '#4a6fa5' }] },
-    options: { responsive: true, plugins: { title: { display: true, text: 'Top 10 Locations by Response Count' } } }
-});
-
-new Chart(document.getElementById('avgRatingChart'), {
-    type: 'bar',
-    data: { labels: qLabels, datasets: [{ label: 'Avg Rating', data: qData, backgroundColor: '#7f8c8d' }] },
-    options: { responsive: true, plugins: { title: { display: true, text: 'Average Rating per Question (Q4-Q22)' } }, scales: { y: { beginAtZero: true, max: 5 } } }
-});
-
-new Chart(document.getElementById('q26Chart'), {
-    type: 'doughnut',
-    data: { labels: q26Labels, datasets: [{ label: 'Q26', data: q26Data, backgroundColor: ['#2c3e50', '#34495e', '#95a5a6'] }] },
-    options: { responsive: true, plugins: { title: { display: true, text: 'Q26: Aware of Service Improvements?' } } }
-});
-
-new Chart(document.getElementById('q27Chart'), {
-    type: 'doughnut',
-    data: { labels: q27Labels, datasets: [{ label: 'Q27', data: q27Data, backgroundColor: ['#27ae60', '#f39c12', '#e74c3c', '#95a5a6'] }] },
-    options: { responsive: true, plugins: { title: { display: true, text: 'Q27: Is Feedback Acted Upon?' } } }
-});
-
-new Chart(document.getElementById('q28Chart'), {
-    type: 'bar',
-    data: { labels: q28Labels, datasets: [{ label: 'Q28', data: q28Data, backgroundColor: '#2c3e50' }] },
-    options: { responsive: true, plugins: { title: { display: true, text: 'Q28: Quality Commitment Rating' } }, scales: { y: { beginAtZero: true } } }
-});
 </script>
 """
 
@@ -909,7 +930,9 @@ def thank_you():
 def records():
     rows = get_responses()
     stats = compute_stats(rows)
-    return render_template_string(RECORDS_TEMPLATE, records=rows, count=len(rows), stats=stats, questions=QUESTIONS)
+    stats_json = json.dumps(stats)
+    has_data = bool(rows) and any(stats['org_types'].values()) if stats else False
+    return render_template_string(RECORDS_TEMPLATE, records=rows, count=len(rows), stats=stats, stats_json=stats_json, has_data=has_data, questions=QUESTIONS)
 
 
 def compute_stats(rows):
