@@ -553,13 +553,16 @@ RECORDS_TEMPLATE = """
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12px;
+            font-size: 11px;
             margin-bottom: 30px;
+            table-layout: fixed;
         }
         th, td {
             border: 1px solid #444;
-            padding: 5px 7px;
+            padding: 4px 6px;
             text-align: left;
+            vertical-align: top;
+            word-wrap: break-word;
         }
         th {
             background-color: #d9d9d9;
@@ -631,12 +634,12 @@ RECORDS_TEMPLATE = """
                 <th>Organization Type</th>
                 <th>Frequency</th>
                 <th>Location</th>
-                <th>Q4-Q8</th>
-                <th>Q9-Q12</th>
-                <th>Q13-Q15</th>
-                <th>Q16-Q18</th>
-                <th>Q19-Q22</th>
-                <th>Q26-Q28</th>
+                <th>Section B: Q4-Q8</th>
+                <th>Section C: Q9-Q12</th>
+                <th>Section D: Q13-Q15</th>
+                <th>Section E: Q16-Q18</th>
+                <th>Section F: Q19-Q22</th>
+                <th>Section G/H: Q23-Q28</th>
             </tr>
         </thead>
         <tbody>
@@ -647,12 +650,43 @@ RECORDS_TEMPLATE = """
                 <td>{{ r.get('organization_type','') }}</td>
                 <td>{{ r.get('frequency_of_use','') }}</td>
                 <td>{{ r.get('location_airport','') }}</td>
-                <td>{{ r.get('q4','') }} / {{ r.get('q5','') }} / {{ r.get('q6','') }} / {{ r.get('q7','') }} / {{ r.get('q8','') }}</td>
-                <td>{{ r.get('q9','') }} / {{ r.get('q10','') }} / {{ r.get('q11','') }} / {{ r.get('q12','') }}</td>
-                <td>{{ r.get('q13','') }} / {{ r.get('q14','') }} / {{ r.get('q15','') }}</td>
-                <td>{{ r.get('q16','') }} / {{ r.get('q17','') }} / {{ r.get('q18','') }}</td>
-                <td>{{ r.get('q19','') }} / {{ r.get('q20','') }} / {{ r.get('q21','') }} / {{ r.get('q22','') }}</td>
-                <td>{{ r.get('q26_aware_of_improvements','') }} / {{ r.get('q27_feedback_acted_upon','') }} / {{ r.get('q28_quality_commitment','') }}</td>
+                <td>
+                    {{ questions.q4 }}: {{ r.get('q4','') }}<br>
+                    {{ questions.q5 }}: {{ r.get('q5','') }}<br>
+                    {{ questions.q6 }}: {{ r.get('q6','') }}<br>
+                    {{ questions.q7 }}: {{ r.get('q7','') }}<br>
+                    {{ questions.q8 }}: {{ r.get('q8','') }}
+                </td>
+                <td>
+                    {{ questions.q9 }}: {{ r.get('q9','') }}<br>
+                    {{ questions.q10 }}: {{ r.get('q10','') }}<br>
+                    {{ questions.q11 }}: {{ r.get('q11','') }}<br>
+                    {{ questions.q12 }}: {{ r.get('q12','') }}
+                </td>
+                <td>
+                    {{ questions.q13 }}: {{ r.get('q13','') }}<br>
+                    {{ questions.q14 }}: {{ r.get('q14','') }}<br>
+                    {{ questions.q15 }}: {{ r.get('q15','') }}
+                </td>
+                <td>
+                    {{ questions.q16 }}: {{ r.get('q16','') }}<br>
+                    {{ questions.q17 }}: {{ r.get('q17','') }}<br>
+                    {{ questions.q18 }}: {{ r.get('q18','') }}
+                </td>
+                <td>
+                    {{ questions.q19 }}: {{ r.get('q19','') }}<br>
+                    {{ questions.q20 }}: {{ r.get('q20','') }}<br>
+                    {{ questions.q21 }}: {{ r.get('q21','') }}<br>
+                    {{ questions.q22 }}: {{ r.get('q22','') }}
+                </td>
+                <td>
+                    {{ questions.q23_challenges }}: {{ r.get('q23_challenges','') }}<br>
+                    {{ questions.q24_suggestions }}: {{ r.get('q24_suggestions','') }}<br>
+                    {{ questions.q25_additional_comments }}: {{ r.get('q25_additional_comments','') }}<br>
+                    {{ questions.q26_aware_of_improvements }}: {{ r.get('q26_aware_of_improvements','') }}<br>
+                    {{ questions.q27_feedback_acted_upon }}: {{ r.get('q27_feedback_acted_upon','') }}<br>
+                    {{ questions.q28_quality_commitment }}: {{ r.get('q28_quality_commitment','') }}
+                </td>
             </tr>
             {% endfor %}
         </tbody>
@@ -784,6 +818,34 @@ FIELDNAMES = [
     'q26_aware_of_improvements', 'q27_feedback_acted_upon', 'q28_quality_commitment'
 ]
 
+QUESTIONS = {
+    'q4': 'Timeliness of meteorological information delivery',
+    'q5': 'Accuracy of weather forecasts and reports',
+    'q6': 'Clarity and ease of understanding of information',
+    'q7': 'Availability of services when required',
+    'q8': 'Reliability and consistency of services',
+    'q9': 'Responsiveness of staff',
+    'q10': 'Professionalism and competence',
+    'q11': 'Effectiveness of communication channels',
+    'q12': 'Accessibility of staff',
+    'q13': 'Quality of METAR, TAF, SIGMET reports',
+    'q14': 'Usefulness for operational decision-making',
+    'q15': 'Adequacy of hazardous weather warnings',
+    'q16': 'Reliability of dissemination systems',
+    'q17': 'Ease of access (web/app/platforms)',
+    'q18': 'Timeliness of updates',
+    'q19': 'Overall satisfaction',
+    'q20': 'Meeting operational needs',
+    'q21': 'Likelihood to continue use',
+    'q22': 'Likelihood to recommend',
+    'q23_challenges': 'What challenges or issues have you experienced?',
+    'q24_suggestions': 'Suggestions for improvement:',
+    'q25_additional_comments': 'Additional comments:',
+    'q26_aware_of_improvements': 'Are you aware of any service improvements in recent years?',
+    'q27_feedback_acted_upon': 'Do you feel your feedback is considered and acted upon?',
+    'q28_quality_commitment': 'Rate our commitment to quality improvement:',
+}
+
 def save_to_csv(data):
     file_exists = os.path.isfile(CSV_FILE)
     with open(CSV_FILE, mode='a', newline='', encoding='utf-8') as f:
@@ -847,7 +909,7 @@ def thank_you():
 def records():
     rows = get_responses()
     stats = compute_stats(rows)
-    return render_template_string(RECORDS_TEMPLATE, records=rows, count=len(rows), stats=stats)
+    return render_template_string(RECORDS_TEMPLATE, records=rows, count=len(rows), stats=stats, questions=QUESTIONS)
 
 
 def compute_stats(rows):
