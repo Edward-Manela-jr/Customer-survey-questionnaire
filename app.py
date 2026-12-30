@@ -2,7 +2,7 @@ import csv
 import json
 import os
 from datetime import datetime
-from flask import Flask, render_template_string, request, redirect, url_for
+from flask import Flask, render_template_string, request, redirect, url_for, Response
 
 app = Flask(__name__)
 CSV_FILE = 'survey_responses.csv'
@@ -624,6 +624,9 @@ RECORDS_TEMPLATE = """
     <div class="actions">
         <a href="/" class="btn">New Survey</a>
         <a href="/" class="btn btn-outline">Return to Survey</a>
+        {% if records %}
+        <a href="/download-csv" class="btn">Download CSV</a>
+        {% endif %}
     </div>
 
     {% if records %}
@@ -933,6 +936,35 @@ def records():
     stats_json = json.dumps(stats)
     has_data = bool(rows) and any(stats['org_types'].values()) if stats else False
     return render_template_string(RECORDS_TEMPLATE, records=rows, count=len(rows), stats=stats, stats_json=stats_json, has_data=has_data, questions=QUESTIONS)
+
+
+@app.route('/download-csv')
+def download_csv():
+    rows = get_responses()
+    if not rows:
+        return "No data to download", 404
+
+    output = []
+    output.append(','.join(FIELDNAMES))
+    for r in rows:
+        row_values = []
+        for field in FIELDNAMES:
+            val = r.get(field, '')
+            # Escape commas and quotes in CSV
+            if val is None:
+                val = ''
+            val = str(val)
+            if ',' in val or '"' in val or '\n' in val:
+                val = '"' + val.replace('"', '""') + '"'
+            row_values.append(val)
+        output.append(','.join(row_values))
+
+    csv_content = '\n'.join(output)
+    return Response(
+        csv_content,
+        mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment; filename=survey_responses.csv'}
+    )
 
 
 def compute_stats(rows):
